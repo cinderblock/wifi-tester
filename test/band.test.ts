@@ -184,5 +184,5 @@ foreach ($c in $cases) {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 30_000); // a cold pwsh start on a CI runner can take over 5 s
 });

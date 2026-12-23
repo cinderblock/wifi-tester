@@ -158,14 +158,16 @@ describe('band verdict', () => {
     }
   });
 
-  test.skipIf(!ps)('PowerShell', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'band-'));
-    try {
-      const script = join(dir, 'v.ps1');
-      writeFileSync(
-        script,
-        region('wifi-check.ps1') +
-          `
+  test.skipIf(!ps)(
+    'PowerShell',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'band-'));
+      try {
+        const script = join(dir, 'v.ps1');
+        writeFileSync(
+          script,
+          region('wifi-check.ps1') +
+            `
 $cases = $env:BAND_CASES | ConvertFrom-Json
 foreach ($c in $cases) {
     $sb = $null
@@ -174,15 +176,17 @@ foreach ($c in $cases) {
     if ($v) { Write-Output ($v.status + [char]9 + $v.detail) } else { Write-Output '' }
 }
 `,
-      );
-      const input = CASES.map((c) => ({ ...c, detail: undefined, known: KNOWN }));
-      const r = Bun.spawnSync([ps!, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], {
-        env: { ...process.env, BAND_CASES: JSON.stringify(input) },
-      });
-      if (r.exitCode !== 0) throw new Error(`PowerShell failed: ${r.stderr.toString()}`);
-      check(r.stdout.toString().replace(/\r/g, '').split('\n'));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+        );
+        const input = CASES.map((c) => ({ ...c, detail: undefined, known: KNOWN }));
+        const r = Bun.spawnSync([ps!, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], {
+          env: { ...process.env, BAND_CASES: JSON.stringify(input) },
+        });
+        if (r.exitCode !== 0) throw new Error(`PowerShell failed: ${r.stderr.toString()}`);
+        check(r.stdout.toString().replace(/\r/g, '').split('\n'));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  ); // a cold pwsh start on a CI runner can take over 5 s
 });
